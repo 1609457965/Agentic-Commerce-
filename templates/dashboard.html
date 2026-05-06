@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>仪表盘 - Agentic Commerce</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body{background:#f0f2f5}
+.card{border:none;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08);margin-bottom:20px}
+</style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="/">🤖 Agentic Commerce</a>
+    <div class="collapse navbar-collapse">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link active" href="/dashboard">仪表盘</a></li>
+        <li class="nav-item"><a class="nav-link" href="/merchants">商家白名单</a></li>
+        <li class="nav-item"><a class="nav-link" href="/calendar">日历</a></li>
+        <li class="nav-item"><a class="nav-link" href="/settings">⚙️ 设置</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<div class="container mt-4">
+
+  <div class="card p-3">
+    <h5>📋 我的规则 <span class="badge bg-primary">{{ rules|length }}</span></h5>
+    {% if rules %}
+    <table class="table table-hover align-middle mt-2">
+      <thead class="table-light"><tr>
+        <th>ID</th><th>需求描述</th><th>频率</th><th>金额限制</th><th>创建时间</th><th>最近执行</th><th>操作</th>
+      </tr></thead>
+      <tbody>
+        {% for rule in rules %}
+        <tr>
+          <td>{{ rule.id }}</td>
+          <td>{{ rule.user_input }}</td>
+          <td>
+            {% if rule.parsed_info.frequency == 'once' %}
+              <span class="badge bg-warning text-dark">单次</span>
+            {% elif rule.parsed_info.frequency == 'daily' %}
+              <span class="badge bg-primary">每天</span>
+            {% elif rule.parsed_info.frequency == 'weekly' %}
+              <span class="badge bg-info">每周</span> {{ rule.parsed_info.day }}
+            {% else %}
+              <span class="badge bg-secondary">每月</span> {{ rule.parsed_info.day }}号
+            {% endif %}
+            {% if rule.parsed_info.start_date %}
+              <br><small class="text-info">▶ {{ rule.parsed_info.start_date }}</small>
+            {% endif %}
+            {% if rule.parsed_info.end_date %}
+              <br><small class="text-danger">⏹ {{ rule.parsed_info.end_date }}</small>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge bg-secondary">上限 ¥{{ rule.parsed_info.session_max }}</span>
+            {% if rule.parsed_info.amount_limit %}
+            <br><small class="text-muted">用户限额 ¥{{ rule.parsed_info.amount_limit }}</small>
+            {% endif %}
+          </td>
+          <td>{{ rule.created_at }}</td>
+          <td>
+            {% if rule.execution_history %}
+              {% set last = rule.execution_history[-1] %}
+              {% if last.status == 'success' %}
+                <span class="badge bg-success">✓ 成功</span><br><small>{{ last.time }}</small>
+              {% else %}
+                <span class="badge bg-danger">✗ 拒绝</span><br><small>{{ last.time }}</small>
+              {% endif %}
+            {% else %}
+              <span class="text-muted">待执行</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if rule.active %}
+              <a href="/cancel_rule/{{ rule.id }}" class="btn btn-sm btn-danger"
+                onclick="return confirm('确认取消规则 #{{ rule.id }}？')">取消</a>
+            {% else %}
+              <span class="badge bg-secondary">已取消</span>
+              {% if rule.cancelled_at %}<br><small class="text-muted">{{ rule.cancelled_at }}</small>{% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="text-muted mt-2">暂无规则，<a href="/">去添加</a></p>
+    {% endif %}
+  </div>
+
+  <div class="card p-3">
+    <h5>🚫 拒绝记录 <span class="badge bg-danger">{{ rejected|length }}</span></h5>
+    {% if rejected %}
+    <table class="table table-hover align-middle mt-2">
+      <thead class="table-light"><tr>
+        <th>ID</th><th>需求描述</th><th>商品</th><th>金额限制</th><th>拒绝原因</th><th>时间</th>
+      </tr></thead>
+      <tbody>
+        {% for r in rejected %}
+        <tr class="table-danger">
+          <td>{{ r.id }}</td>
+          <td>{{ r.user_input }}</td>
+          <td>{{ r.product }}</td>
+          <td><span class="badge bg-secondary">上限 ¥{{ r.session_max if r.session_max else "?" }}</span></td>
+          <td><span class="text-danger">{{ r.reason }}</span></td>
+          <td>{{ r.timestamp }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="text-muted mt-2">暂无拒绝记录</p>
+    {% endif %}
+  </div>
+
+  <div class="card p-3">
+    <h5>✅ 交易记录 <span class="badge bg-success">{{ transactions|length }}</span></h5>
+    {% if transactions %}
+    <table class="table table-hover align-middle mt-2">
+      <thead class="table-light"><tr>
+        <th>ID</th><th>商品</th><th>数量</th><th>单价</th><th>总价</th><th>商家</th><th>一次性Token</th><th>时间</th><th>详情</th>
+      </tr></thead>
+      <tbody>
+        {% for t in transactions %}
+        <tr>
+          <td>{{ t.id }}</td>
+          <td>{{ t.product }}</td>
+          <td>{{ t.quantity }}</td>
+          <td>¥{{ t.unit_price if t.unit_price is defined else t.amount }}</td>
+          <td><b>¥{{ t.amount }}</b></td>
+          <td>{{ t.merchant.name }}</td>
+          <td><small class="text-muted font-monospace" style="font-size:10px">{{ t.token[:18] }}…</small></td>
+          <td>{{ t.timestamp }}</td>
+          <td><a href="/transaction/{{ t.id }}" class="btn btn-sm btn-outline-primary">查看</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="text-muted mt-2">暂无交易记录</p>
+    {% endif %}
+  </div>
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

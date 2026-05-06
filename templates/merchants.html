@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>商家白名单 - Agentic Commerce</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body{background:#f0f2f5}
+.card{border:none;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08);margin-bottom:20px}
+.inv-row{display:grid;grid-template-columns:1fr 100px 100px 36px;gap:6px;align-items:center;margin-bottom:6px}
+.inv-header{display:grid;grid-template-columns:1fr 100px 100px 36px;gap:6px;font-size:12px;color:#888;font-weight:600;margin-bottom:4px}
+.btn-del-row{background:none;border:1px solid #dc3545;color:#dc3545;border-radius:6px;width:32px;height:32px;cursor:pointer;font-size:16px;line-height:1}
+.btn-del-row:hover{background:#dc3545;color:#fff}
+</style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="/">🤖 Agentic Commerce</a>
+    <div class="collapse navbar-collapse">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="/dashboard">仪表盘</a></li>
+        <li class="nav-item"><a class="nav-link active" href="/merchants">商家白名单</a></li>
+        <li class="nav-item"><a class="nav-link" href="/calendar">日历</a></li>
+        <li class="nav-item"><a class="nav-link" href="/settings">⚙️ 设置</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container mt-4" style="max-width:960px">
+
+  <!-- ── 添加商家表单 ── -->
+  <div class="card p-4">
+    <h5 class="mb-3">➕ 添加商家</h5>
+    <form action="/add_merchant" method="POST">
+
+      <!-- 基本信息 -->
+      <div class="row g-2 mb-3">
+        <div class="col-md-5">
+          <label class="form-label">商家名称 <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" name="name" placeholder="如：星巴克" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">分类 <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" name="category" placeholder="如：餐饮" required>
+        </div>
+      </div>
+
+      <!-- 货物清单 -->
+      <div class="mb-3">
+        <label class="form-label fw-bold">货物清单</label>
+        <div class="inv-header">
+          <span>商品名称</span><span>价格（元）</span><span>库存</span><span></span>
+        </div>
+        <div id="invList">
+          <!-- 默认一行 -->
+          <div class="inv-row">
+            <input type="text"   class="form-control form-control-sm" name="item_name[]"  placeholder="商品名称">
+            <input type="number" class="form-control form-control-sm" name="item_price[]" placeholder="价格" min="0">
+            <input type="number" class="form-control form-control-sm" name="item_stock[]" placeholder="库存" min="0">
+            <button type="button" class="btn-del-row" onclick="delRow(this)">×</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm mt-2" onclick="addRow()">＋ 添加商品行</button>
+      </div>
+
+      <button type="submit" class="btn btn-primary">✅ 保存商家</button>
+    </form>
+  </div>
+
+  <!-- ── 白名单商家列表 ── -->
+  <div class="card p-3">
+    <h5>🏪 白名单商家</h5>
+    <table class="table table-bordered align-middle mt-2">
+      <thead class="table-light">
+        <tr><th>ID</th><th>商家名称</th><th>分类</th><th>货物清单</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        {% for merchant in merchants %}
+        <tr>
+          <td>{{ merchant.id }}</td>
+          <td><b>{{ merchant.name }}</b></td>
+          <td>{{ merchant.category }}</td>
+          <td>
+            {% if merchant.inventory %}
+            <table class="table table-sm mb-0">
+              <thead><tr><th>商品</th><th>价格</th><th>库存</th></tr></thead>
+              <tbody>
+                {% for item in merchant.inventory %}
+                <tr>
+                  <td>{{ item.name }}</td>
+                  <td>¥{{ item.price }}</td>
+                  <td>
+                    {% if item.stock > 0 %}
+                      <span class="badge bg-success">{{ item.stock }}</span>
+                    {% else %}
+                      <span class="badge bg-danger">缺货</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}
+            <span class="text-muted">暂无商品</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="/delete_merchant/{{ merchant.id }}"
+               class="btn btn-sm btn-danger"
+               onclick="return confirm('确认删除商家「{{ merchant.name }}」？')">删除</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+function addRow() {
+  const row = document.createElement('div');
+  row.className = 'inv-row';
+  row.innerHTML = `
+    <input type="text"   class="form-control form-control-sm" name="item_name[]"  placeholder="商品名称">
+    <input type="number" class="form-control form-control-sm" name="item_price[]" placeholder="价格" min="0">
+    <input type="number" class="form-control form-control-sm" name="item_stock[]" placeholder="库存" min="0">
+    <button type="button" class="btn-del-row" onclick="delRow(this)">×</button>
+  `;
+  document.getElementById('invList').appendChild(row);
+}
+
+function delRow(btn) {
+  const list = document.getElementById('invList');
+  if (list.children.length > 1) {
+    btn.closest('.inv-row').remove();
+  }
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

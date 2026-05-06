@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agentic Commerce - 智能支付</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body{background:#f0f2f5;font-family:'Segoe UI',sans-serif}
+.hero{background:linear-gradient(135deg,#1a73e8,#0d47a1);color:#fff;padding:60px 0 40px;margin-bottom:30px}
+.card{border:none;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.btn-primary{background:#1a73e8;border-color:#1a73e8}
+</style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="/">🤖 Agentic Commerce</a>
+    <div class="collapse navbar-collapse">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="/dashboard">仪表盘</a></li>
+        <li class="nav-item"><a class="nav-link" href="/merchants">商家白名单</a></li>
+        <li class="nav-item"><a class="nav-link" href="/calendar">日历</a></li>
+        <li class="nav-item"><a class="nav-link" href="/settings">⚙️ 设置</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<div class="hero text-center">
+  <h1 class="display-5 fw-bold">智能支付助手</h1>
+  <p class="lead">用自然语言设定自动采购规则，AI 帮你搞定一切</p>
+</div>
+<div class="container" style="max-width:700px">
+  <div class="card p-4">
+    <h5 class="mb-3">📋 添加自动采购规则</h5>
+    <form action="/process_request" method="POST">
+      <div class="mb-3">
+        <label class="form-label">需求描述</label>
+        <textarea class="form-control" name="user_input" rows="3"
+          placeholder="例如：每个月15号在星巴克订购500g咖啡豆"></textarea>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">本次上限（元，可选）<small class="text-muted">— 仅对本次提交生效，覆盖系统上限 ¥{{ system_max }}</small></label>
+        <input type="number" class="form-control" name="amount_limit" placeholder="留空则使用系统上限 ¥{{ system_max }}">
+      </div>
+      <button type="submit" class="btn btn-primary w-100">🚀 提交规则</button>
+    </form>
+  </div>
+  <div class="card p-3 mt-3 text-muted small">
+    <b>💡 系统单次交易上限：¥{{ system_max }}（可在 <a href="/settings">⚙️ 设置</a> 中修改）</b><br><br>
+    <b>示例指令：</b><br>
+    每天帮我在星巴克买一杯咖啡豆，预算不超过500元<br>
+    每周一在雀巢咖啡买速溶咖啡一盒，金额不超过100元<br>
+    每月5号在蓝山咖啡采购咖啡礼盒，限额600元
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

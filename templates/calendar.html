@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日历 - Agentic Commerce</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body{background:#f0f2f5;font-family:'Segoe UI',sans-serif}
+.card{border:none;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-head{text-align:center;font-weight:700;padding:8px 0;color:#555}
+.cal-cell{min-height:100px;border:1px solid #e0e0e0;border-radius:8px;padding:6px;background:#fff;font-size:13px}
+.cal-cell.today{border:2px solid #1a73e8;background:#e8f0fe}
+.cal-cell.empty{background:transparent;border:none}
+.day-num{font-weight:700;font-size:14px;margin-bottom:4px}
+.task-tag{display:block;background:#1a73e8;color:#fff;border-radius:4px;padding:1px 5px;font-size:11px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.event-ok{display:block;background:#28a745;color:#fff;border-radius:4px;padding:1px 5px;font-size:11px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.event-fail{display:block;background:#dc3545;color:#fff;border-radius:4px;padding:1px 5px;font-size:11px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-month{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.nav-month h5{margin:0}
+.legend{display:flex;gap:12px;font-size:12px;margin-bottom:12px}
+.legend span{padding:2px 8px;border-radius:4px;color:#fff}
+</style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="/">🤖 Agentic Commerce</a>
+    <div class="collapse navbar-collapse">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="/dashboard">仪表盘</a></li>
+        <li class="nav-item"><a class="nav-link" href="/merchants">商家白名单</a></li>
+        <li class="nav-item"><a class="nav-link active" href="/calendar">日历</a></li>
+        <li class="nav-item"><a class="nav-link" href="/settings">⚙️ 设置</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<div class="container mt-4">
+  <div class="card p-4">
+    <div class="nav-month">
+      <button class="btn btn-outline-secondary" id="prevBtn">◀ 上月</button>
+      <h5 id="monthTitle">加载中...</h5>
+      <button class="btn btn-outline-secondary" id="nextBtn">下月 ▶</button>
+    </div>
+    <div class="legend">
+      <span style="background:#1a73e8">📋 计划任务</span>
+      <span style="background:#28a745">✅ 执行成功</span>
+      <span style="background:#dc3545">❌ 执行拒绝</span>
+    </div>
+    <div class="cal-grid" id="calGrid">
+      <div class="cal-head">周一</div>
+      <div class="cal-head">周二</div>
+      <div class="cal-head">周三</div>
+      <div class="cal-head">周四</div>
+      <div class="cal-head">周五</div>
+      <div class="cal-head">周六</div>
+      <div class="cal-head">周日</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+let curYear, curMonth;
+
+function todayYM(){
+  const d = new Date();
+  return {y: d.getFullYear(), m: d.getMonth()+1};
+}
+
+async function loadCalendar(y, m){
+  const res  = await fetch(`/api/calendar?year=${y}&month=${m}`);
+  const data = await res.json();
+  curYear = data.year; curMonth = data.month;
+
+  document.getElementById('monthTitle').textContent = `${data.year} 年 ${MONTHS[data.month-1]}`;
+
+  const grid = document.getElementById('calGrid');
+  while(grid.children.length > 7) grid.removeChild(grid.lastChild);
+
+  data.cells.forEach(cell => {
+    const div = document.createElement('div');
+    if(!cell){
+      div.className = 'cal-cell empty';
+    } else {
+      div.className = 'cal-cell' + (cell.date === data.today ? ' today' : '');
+      const num = document.createElement('div');
+      num.className = 'day-num';
+      num.textContent = cell.day + (cell.date === data.today ? ' 📍' : '');
+      div.appendChild(num);
+
+      // 计划任务（蓝色）
+      cell.tasks.forEach(t => {
+        const tag = document.createElement('span');
+        tag.className = 'task-tag';
+        tag.title = t.desc;
+        tag.textContent = `#${t.id} ${t.desc}`;
+        div.appendChild(tag);
+      });
+
+      // 实际执行记录（绿色/红色）
+      (cell.events || []).forEach(ev => {
+        const tag = document.createElement('span');
+        tag.className = ev.exec_status === '成功' ? 'event-ok' : 'event-fail';
+        const icon = ev.exec_status === '成功' ? '✅' : '❌';
+        tag.title = `规则#${ev.rule_id} ${ev.rule_desc}${ev.exec_status==='成功' ? ' ¥'+ev.amount : ''}`;
+        tag.textContent = `${icon} #${ev.rule_id} ${ev.product || ev.rule_desc.slice(0,12)}`;
+        div.appendChild(tag);
+      });
+    }
+    grid.appendChild(div);
+  });
+}
+
+document.getElementById('prevBtn').onclick = () => {
+  let m = curMonth - 1, y = curYear;
+  if(m < 1){m=12; y--;}
+  loadCalendar(y, m);
+};
+document.getElementById('nextBtn').onclick = () => {
+  let m = curMonth + 1, y = curYear;
+  if(m > 12){m=1; y++;}
+  loadCalendar(y, m);
+};
+
+const {y, m} = todayYM();
+loadCalendar(y, m);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

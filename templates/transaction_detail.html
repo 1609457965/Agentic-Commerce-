@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交易详情 - Agentic Commerce</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body{background:#f0f2f5}
+.card{border:none;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.flow-step{padding:10px 14px;margin:6px 0;background:#fff;border-left:4px solid #1a73e8;border-radius:4px}
+</style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="/">🤖 Agentic Commerce</a>
+    <div class="collapse navbar-collapse">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="/dashboard">仪表盘</a></li>
+        <li class="nav-item"><a class="nav-link" href="/merchants">商家白名单</a></li>
+        <li class="nav-item"><a class="nav-link" href="/calendar">日历</a></li>
+        <li class="nav-item"><a class="nav-link" href="/settings">⚙️ 设置</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<div class="container mt-4" style="max-width:800px">
+  <div class="card p-4">
+    <h4>✅ 交易详情</h4>
+    <hr>
+    <div class="row">
+      <div class="col-md-6">
+        <p><b>交易 ID：</b> {{ transaction.id }}</p>
+        <p><b>关联规则：</b> #{{ transaction.rule_id }}</p>
+        <p><b>商品：</b> {{ transaction.product }}</p>
+        <p><b>单价：</b> ¥{{ transaction.unit_price }}</p>
+        <p><b>数量：</b> {{ transaction.qty_number }} 件（{{ transaction.quantity }}）</p>
+        <p><b>总价：</b> <b>¥{{ transaction.amount }}</b></p>
+        <p><b>商家：</b> {{ transaction.merchant.name }}</p>
+        <p><b>交易时间：</b> {{ transaction.timestamp }}</p>
+        <p><b>一次性 Token：</b><br><small class="text-muted">{{ transaction.token }}</small></p>
+        <p><b>状态：</b> <span class="badge bg-success">{{ transaction.status }}</span></p>
+      </div>
+      <div class="col-md-6">
+        <h6>执行流程</h6>
+        <div style="background:#f8f9fa;padding:12px;border-radius:8px">
+          <div class="flow-step">1️⃣ 接收用户自然语言指令</div>
+          <div class="flow-step">2️⃣ AI 解析生成采购规则</div>
+          <div class="flow-step">3️⃣ 校验商家白名单</div>
+          <div class="flow-step">4️⃣ 校验商品库存 & 金额上限</div>
+          <div class="flow-step">5️⃣ 生成一次性支付 Token</div>
+          <div class="flow-step">6️⃣ 执行扣款 & 更新库存</div>
+          <div class="flow-step">7️⃣ 记录交易结果</div>
+        </div>
+      </div>
+    </div>
+    <a href="/dashboard" class="btn btn-primary mt-3">← 返回仪表盘</a>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
